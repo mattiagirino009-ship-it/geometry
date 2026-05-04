@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Geometry Dash - Web Edition</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background-color: #111;
+            color: #fff;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        h1 {
+            margin-bottom: 10px;
+            color: #00ffff;
+            text-shadow: 0 0 10px #00ffff;
+        }
+
+        p {
+            margin-bottom: 20px;
+            color: #aaa;
+        }
+
+        #game-container {
+            position: relative;
+            width: 800px;
+            height: 400px;
+            background: linear-gradient(to bottom, #1a0033, #330066);
+            border: 4px solid #fff;
+            border-radius: 10px;
+            overflow: hidden;
+            box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
+        }
+
+        #player {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            background: #00ffff;
+            border: 2px solid #ffffff;
+            border-radius: 8px;
+            left: 100px;
+            bottom: 30px;
+            box-shadow: 0 0 10px #00ffff;
+        }
+
+        #obstacle {
+            position: absolute;
+            width: 30px;
+            height: 50px;
+            background: #ff0055;
+            border: 2px solid #ffffff;
+            border-radius: 4px;
+            bottom: 30px;
+            left: 800px;
+            box-shadow: 0 0 10px #ff0055;
+        }
+
+        #ground {
+            position: absolute;
+            width: 100%;
+            height: 30px;
+            background-color: #000;
+            bottom: 0;
+            border-top: 2px solid #fff;
+        }
+
+        #score-board {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            color: #ffff00;
+            text-shadow: 0 0 5px #ff0000;
+        }
+
+        #game-over-screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.85);
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+        }
+
+        #game-over-screen button {
+            padding: 15px 40px;
+            font-size: 20px;
+            font-weight: bold;
+            color: #111;
+            background-color: #00ffaa;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            box-shadow: 0 0 15px #00ffaa;
+            transition: all 0.2s;
+        }
+
+        #game-over-screen button:hover {
+            transform: scale(1.05);
+            background-color: #fff;
+            box-shadow: 0 0 20px #fff;
+        }
+    </style>
+</head>
+<body>
+
+    <h1>Geometry Dash - Web</h1>
+    <p>Premi <b>Spazio</b> o clicca sullo schermo per saltare ed evitare i blocchi.</p>
+
+    <div id="game-container">
+        <div id="player"></div>
+        <div id="obstacle"></div>
+        <div id="ground"></div>
+        <div id="score-board">Punti: 0</div>
+
+        <div id="game-over-screen">
+            <h1 id="title-screen">Pronto a giocare?</h1>
+            <button id="start-btn" onclick="startGame()">Gioca</button>
+        </div>
+    </div>
+
+    <script>
+        const player = document.getElementById("player");
+        const obstacle = document.getElementById("obstacle");
+        const scoreBoard = document.getElementById("score-board");
+        const gameOverScreen = document.getElementById("game-over-screen");
+        const titleScreen = document.getElementById("title-screen");
+        const startBtn = document.getElementById("start-btn");
+
+        let isJumping = false;
+        let gravity = 0.9;
+        let velocity = 0;
+        let positionY = 30; // Altezza da terra
+        let score = 0;
+        let gameInterval;
+        let obstacleSpeed = 5;
+        let isPlaying = false;
+        let obstacleX = 800;
+
+        function startGame() {
+            // Nasconde la schermata di game over / inizio
+            gameOverScreen.style.display = 'none';
+            
+            // Resetta le variabili
+            score = 0;
+            obstacleSpeed = 6;
+            isPlaying = true;
+            obstacleX = 800;
+            positionY = 30;
+            scoreBoard.innerText = "Punti: " + score;
+
+            // Avvia il loop di gioco
+            if (gameInterval) clearInterval(gameInterval);
+            gameInterval = setInterval(updateGame, 20);
+        }
+
+        function jump() {
+            if (!isJumping && isPlaying) {
+                isJumping = true;
+                velocity = -14;
+            }
+        }
+
+        // Event listener per i tasti e clic
+        document.addEventListener("keydown", function(event) {
+            if (event.code === "Space") {
+                event.preventDefault(); // Impedisce lo scroll della pagina
+                jump();
+            }
+        });
+        document.addEventListener("click", jump);
+
+        function updateGame() {
+            // Gestione della fisica del salto
+            if (isJumping) {
+                velocity += gravity;
+                positionY -= velocity;
+                player.style.bottom = positionY + "px";
+
+                if (positionY <= 30) {
+                    positionY = 30;
+                    isJumping = false;
+                    player.style.bottom = positionY + "px";
+                }
+            }
+
+            // Movimento dell'ostacolo
+            obstacleX -= obstacleSpeed;
+            obstacle.style.left = obstacleX + "px";
+
+            // Collisioni
+            // Giocatore X tra 100 e 140, Y inferiore a 80 (30+50)
+            if (obstacleX <= 140 && obstacleX >= 70 && positionY < 80) {
+                gameOver();
+            }
+
+            // Superamento dell'ostacolo
+            if (obstacleX < -30) {
+                obstacleX = 800 + Math.floor(Math.random() * 200); // Riorigina casualmente
+                obstacleSpeed += 0.3; // Aumenta la difficoltà
+                score += 1;
+                scoreBoard.innerText = "Punti: " + score;
+            }
+        }
+
+        function gameOver() {
+            isPlaying = false;
+            clearInterval(gameInterval);
+
+            titleScreen.innerText = "Game Over! Punteggio: " + score;
+            startBtn.innerText = "Ricomincia";
+            gameOverScreen.style.display = 'flex';
+        }
+    </script>
+</body>
+</html>
